@@ -1,0 +1,48 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String     @id @default(cuid())
+  organizationId String
+  role           String     // ADMIN or MEMBER
+  issuesCreated  Issue[]    @relation("CreatedIssues")
+  activities     Activity[]
+  assignedIssues Issue[]    @relation("AssignedIssues")
+}
+
+model Issue {
+  id             String     @id @default(cuid())
+  title          String
+  description    String?
+  status         String     @default("OPEN")
+  assigneeId     String?
+  assignee       User?      @relation("AssignedIssues", fields: [assigneeId], references: [id])
+  organizationId String
+  createdBy      String
+  creator        User       @relation("CreatedIssues", fields: [createdBy], references: [id])
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  activities     Activity[]
+}
+
+model Activity {
+  id             String   @id @default(cuid())
+  issueId        String
+  issue          Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  action         String
+  oldValue       String?
+  newValue       String?
+  userId         String
+  user           User     @relation(fields: [userId], references: [id])
+  organizationId String
+  timestamp      DateTime @default(now())
+}
